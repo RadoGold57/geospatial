@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geospatial Clustering Pro</title>
+    <meta name="description" content="Advanced geospatial clustering with real-time visualization">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <!-- Leaflet Heatmap -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <!-- Animated Background -->
+    <div class="bg-particles" id="particles"></div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Control Panel -->
+    <div class="control-panel" id="controlPanel">
+        <div class="panel-header">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" />
+                    <circle cx="8" cy="10" r="2" fill="currentColor" />
+                    <circle cx="16" cy="10" r="2" fill="currentColor" />
+                    <circle cx="12" cy="16" r="2" fill="currentColor" />
+                    <path d="M8 10L12 16L16 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+            </div>
+            <div>
+                <h1>Geospatial Clustering</h1>
+                <span class="version-badge">Pro v2.0</span>
+            </div>
+            <button class="panel-toggle" id="panelToggle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="15 18 9 12 15 6" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="panel-body" id="panelBody">
+            <div class="connection-status" id="connectionStatus">
+                <span class="status-dot"></span>
+                <span class="status-text">Connecting...</span>
+            </div>
+
+            <!-- Algorithm Selection -->
+            <div class="panel-section">
+                <h2>Algorithm</h2>
+                <select class="select-input" id="algorithmSelect">
+                    <option value="dbscan">DBSCAN</option>
+                    <option value="kmeans">K-Means</option>
+                    <option value="hdbscan">HDBSCAN</option>
+                    <option value="agglomerative">Agglomerative</option>
+                    <option value="optics">OPTICS</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Parameters -->
+            <div class="panel-section" id="paramsSection">
+                <h2>Parameters</h2>
+                <div id="paramsContainer"></div>
+            </div>
+
+            <!-- Layer Controls -->
+            <div class="panel-section">
+                <h2>Layers</h2>
+                <div class="toggle-group">
+                    <label class="toggle-item">
+                        <input type="checkbox" id="showMarkers" checked>
+                        <span class="toggle-label">Markers</span>
+                    </label>
+                    <label class="toggle-item">
+                        <input type="checkbox" id="showPolygons" checked>
+                        <span class="toggle-label">Cluster Boundaries</span>
+                    </label>
+                    <label class="toggle-item">
+                        <input type="checkbox" id="showHeatmap">
+                        <span class="toggle-label">Heatmap</span>
+                    </label>
+                    <label class="toggle-item">
+                        <input type="checkbox" id="showCentroids">
+                        <span class="toggle-label">Centroids</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="panel-section">
+                <h2>Statistics</h2>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-value" id="totalPoints">0</span>
+                        <span class="stat-label">Points</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="totalClusters">0</span>
+                        <span class="stat-label">Clusters</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="noisePoints">0</span>
+                        <span class="stat-label">Noise</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="silhouetteScore">—</span>
+                        <span class="stat-label">Quality</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="panel-section">
+                <h2>Actions</h2>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" id="addRandomBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="16" />
+                            <line x1="8" y1="12" x2="16" y2="12" />
+                        </svg>
+                        Add Random Points
+                    </button>
+                    <div class="btn-group">
+                        <label class="btn btn-secondary file-input-label">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                            Import CSV
+                            <input type="file" id="csvInput" accept=".csv" hidden>
+                        </label>
+                        <button class="btn btn-secondary" id="exportBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="7 10 12 15 17 10" />
+                                <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            Export
+                        </button>
+                    </div>
+                    <button class="btn btn-danger" id="clearBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <polyline points="3,6 5,6 21,6" />
+                            <path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6M8,6V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6" />
+                        </svg>
+                        Clear All
+                    </button>
+                    <button class="btn btn-accent" id="importOsmBtn">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <circle cx="12" cy="12" r="10" />
+                            <path
+                                d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                        </svg>
+                        Import OSM POIs
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-footer">
+                <p>Click map to add points • Right-click for options</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Point Modal -->
+    <div class="modal" id="addPointModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Point</h3>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="pointName" placeholder="Enter point name..." class="text-input">
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="pointCategory" class="select-input">
+                        <option value="general">General</option>
+                        <option value="home">Home</option>
+                        <option value="work">Work</option>
+                        <option value="restaurant">Restaurant</option>
+                        <option value="shop">Shop</option>
+                        <option value="hospital">Hospital</option>
+                        <option value="school">School</option>
+                        <option value="park">Park</option>
+                        <option value="transport">Transport</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="pointDescription" placeholder="Optional description..." class="text-input"
+                        rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="pointPinned">
+                        <span>Pin this point (exclude from clustering)</span>
+                    </label>
+                </div>
+                <div class="form-group coordinates">
+                    <div>
+                        <label>Latitude</label>
+                        <input type="text" id="pointLat" readonly class="text-input mono">
+                    </div>
+                    <div>
+                        <label>Longitude</label>
+                        <input type="text" id="pointLng" readonly class="text-input mono">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+                <button class="btn btn-primary" id="modalSave">Add Point</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Panel -->
+    <div class="analytics-panel" id="analyticsPanel">
+        <div class="analytics-header">
+            <h3>Cluster Analytics</h3>
+            <button class="analytics-toggle" id="analyticsToggle">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="6 9 12 15 18 9" />
+                </svg>
+            </button>
+        </div>
+        <div class="analytics-body" id="analyticsBody">
+            <div class="analytics-chart" id="clusterChart"></div>
+            <div class="cluster-list" id="clusterList"></div>
+        </div>
+    </div>
+
+    <!-- Cluster Legend -->
+    <div class="cluster-legend" id="clusterLegend">
+        <h3>Clusters</h3>
+        <div class="legend-items" id="legendItems"></div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Custom JS -->
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
